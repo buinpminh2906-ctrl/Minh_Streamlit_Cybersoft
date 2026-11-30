@@ -143,7 +143,39 @@ if st.session_state.df is not None:
                     reply=response.choices[0].message.content
                     st.markdown(reply)
 
-                    #Save assistant rsponse to history
+                    #try to execute any code in the response
+                    if "```python" in reply: #3 dấu gặp chéo là mở đầu đoạn mã python, Nếu tồn tại code python trong response
+                        code_blocks = reply.split("```python")  #split là tách, lấy phần nội dung
+                        #```python.....python``` 
+                        for i in range(1, len(code_blocks)):
+                            code = code_blocks[i].split("```")[0] #Tách lấy phần ruột của code streamlit model AI:
+                            #```python...code...python``` 
+                            try:
+                                #create figure for potential plots
+                                plt.figure(figsize=(10,6))
+
+                                #Execute code in controlled environment
+                                exec_globals = {
+                                    "df": df,
+                                    "pd": pd,
+                                    "plt": plt,
+                                    "sns": sns,
+                                    "st": st #Streamlit
+                                }
+                                exec(code.strip(), exec_globals) #Thực thi RUỘT code python với biến định nghĩa
+
+                                #Display plot if created
+                                fig = plt.gcf()
+                                if fig.get_axes(): #Tạo trục tung và trục hoành
+                                    st.pyplot(fig)
+                                plt.close()
+                            except Exception as e:
+                                st.error(f"Error executing code: {str(e)}")
+                                st.code(code, language="python") #Báo cho người dùng ngôn ngữ phải là python
+                                st.info("You can copy and modify this code to fix the error.")
+                                
+
+                    #Save assistant response to history
                     st.session_state.messages.append({"role":"assistant","content":reply})
 
 
@@ -154,7 +186,7 @@ if st.session_state.df is not None:
     else:
         col1, col2, col3 = st.columns([1,2,1])
         with col2:
-            st.info("Please upload a CSB file to start!")
+            st.info("Please upload a CSV file to start!")
             st.markdown("### Example questions you can ask: ")
             st.markdown("""
             - What are the main trends in my data?
